@@ -30,7 +30,7 @@ export const generateInvoicePDF = async (invoiceData: InvoiceData): Promise<void
             if (ctx) {
               ctx.drawImage(img, 0, 0, 200, 100)
               const pngDataUrl = canvas.toDataURL('image/png')
-              doc.addImage(pngDataUrl, 'PNG', 20, 15, 40, 20)
+              doc.addImage(pngDataUrl, 'PNG', 20, 15, 60, 20)
             }
             URL.revokeObjectURL(url)
             resolve()
@@ -49,38 +49,38 @@ export const generateInvoicePDF = async (invoiceData: InvoiceData): Promise<void
     }
 
     // Company Header
-    const headerY = 40
+    const headerY = 45
 
-    // Invoice Title - moved to right side, smaller font
-    doc.setFontSize(18)
+    // Invoice Title - moved to right side
+    doc.setFontSize(24)
     doc.setTextColor(59, 130, 246)
-    doc.text('Afregningsbrev', 140, headerY)
+    doc.text('Afregningsbrev', 135, headerY)
 
-    // Invoice Details - compact layout
-    const detailsY = headerY + 10
-    doc.setFontSize(9)
+    // Invoice Details
+    const detailsY = headerY + 12
+    doc.setFontSize(11)
     doc.setTextColor(107, 114, 128)
-    doc.text(`Faktura #: ${invoiceData.invoiceNumber}`, 140, detailsY)
-    doc.text(`Kvartal: ${invoiceData.quarter}. kvartal`, 140, detailsY + 7)
-    doc.text(`Udstedelsesdato: ${formatDate(invoiceData.issueDate)}`, 140, detailsY + 14)
-    doc.text(`Forfaldsdato: ${formatDate(invoiceData.dueDate)}`, 140, detailsY + 21)
+    doc.text(`Faktura #: ${invoiceData.invoiceNumber}`, 135, detailsY)
+    doc.text(`Kvartal: ${invoiceData.quarter}. kvartal`, 135, detailsY + 8)
+    doc.text(`Udstedelsesdato: ${formatDate(invoiceData.issueDate)}`, 135, detailsY + 16)
+    doc.text(`Forfaldsdato: ${formatDate(invoiceData.dueDate)}`, 135, detailsY + 24)
 
-    // Customer Info - reduced spacing
-    const customerY = headerY + 20
-    doc.setFontSize(9)
+    // Customer Info
+    const customerY = headerY + 25
+    doc.setFontSize(11)
     doc.setFont('helvetica', 'bold')
     doc.text(invoiceData.customerName, 20, customerY)
     doc.setFont('helvetica', 'normal')
-    doc.text(invoiceData.customerEmail, 20, customerY + 7)
+    doc.text(invoiceData.customerEmail, 20, customerY + 8)
 
-    // Handle multi-line address - reduced line spacing
+    // Handle multi-line address
     const addressLines = invoiceData.customerAddress.split('\n')
     addressLines.forEach((line, index) => {
-      doc.text(line, 20, customerY + 14 + (index * 5))
+      doc.text(line, 20, customerY + 16 + (index * 6))
     })
 
-    // Line Items Table - start earlier
-    const tableY = customerY + 34 + (addressLines.length * 5)
+    // Line Items Table
+    const tableY = customerY + 40 + (addressLines.length * 6)
     const tableData = invoiceData.items.map(item => [
       item.description,
       `${item.amount.toFixed(2)} kr`
@@ -95,51 +95,53 @@ export const generateInvoicePDF = async (invoiceData: InvoiceData): Promise<void
         fillColor: [59, 130, 246],
         textColor: 255,
         fontStyle: 'bold',
-        fontSize: 8
+        fontSize: 11
       },
       styles: {
-        fontSize: 8,
-        cellPadding: 3
+        fontSize: 11,
+        cellPadding: 5
       },
+      margin: { left: 20, right: 20 },
+      tableWidth: 'auto',
       columnStyles: {
-        0: { cellWidth: 130 },
-        1: { halign: 'right' }
+        0: { cellWidth: 120 },
+        1: { halign: 'right', cellWidth: 50 }
       }
     })
 
-    // Totals - compact layout
-    const finalY = (doc as any).lastAutoTable.finalY + 10
+    // Totals
+    const finalY = (doc as any).lastAutoTable.finalY + 15
 
-    doc.setFontSize(9)
+    doc.setFontSize(11)
     doc.setTextColor(107, 114, 128)
-    doc.text('Subtotal:', 140, finalY)
+    doc.text('Subtotal:', 130, finalY)
     doc.setTextColor(17, 24, 39)
-    doc.text(`${invoiceData.subtotal.toFixed(2)} kr`, 180, finalY)
+    doc.text(`${invoiceData.subtotal.toFixed(2)} kr`, 180, finalY, { align: 'right' })
 
     doc.setTextColor(107, 114, 128)
-    doc.text('Moms (25%):', 140, finalY + 6)
+    doc.text('Moms (25%):', 130, finalY + 8)
     doc.setTextColor(17, 24, 39)
-    doc.text(`${invoiceData.tax.toFixed(2)} kr`, 180, finalY + 6)
+    doc.text(`${invoiceData.tax.toFixed(2)} kr`, 180, finalY + 8, { align: 'right' })
 
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(10)
+    doc.setFontSize(13)
     doc.setTextColor(107, 114, 128)
-    doc.text('Total:', 140, finalY + 15)
+    doc.text('Total:', 130, finalY + 20)
     doc.setTextColor(59, 130, 246)
-    doc.text(`${invoiceData.total.toFixed(2)} kr`, 180, finalY + 15)
+    doc.text(`${invoiceData.total.toFixed(2)} kr`, 180, finalY + 20, { align: 'right' })
 
     // Bank Details section - "Modtagers bankoplysninger"
-    const footerY = finalY + 30
+    const footerY = finalY + 40
 
     doc.setTextColor(107, 114, 128)
     doc.setFont('helvetica', 'normal')
-    doc.setFontSize(7)
+    doc.setFontSize(10)
 
     doc.text('Modtagers bankoplysninger:', 20, footerY)
-    doc.setFontSize(6)
-    doc.text(`Kontonummer: ${invoiceData.bankDetails.accountNumber}`, 20, footerY + 5)
-    doc.text(`Bank: ${invoiceData.bankDetails.bankName}`, 20, footerY + 10)
-    doc.text(`IBAN: ${invoiceData.bankDetails.iban}`, 20, footerY + 15)
+    doc.setFontSize(9)
+    doc.text(`Kontonummer: ${invoiceData.bankDetails.accountNumber}`, 20, footerY + 7)
+    doc.text(`Bank: ${invoiceData.bankDetails.bankName}`, 20, footerY + 14)
+    doc.text(`IBAN: ${invoiceData.bankDetails.iban}`, 20, footerY + 21)
 
     // Save the PDF
     const fileName = `faktura-${invoiceData.invoiceNumber}-${new Date().toISOString().split('T')[0]}.pdf`
