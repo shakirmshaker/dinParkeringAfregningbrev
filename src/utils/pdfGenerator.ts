@@ -60,10 +60,10 @@ export const generateInvoicePDF = async (invoiceData: InvoiceData): Promise<void
     const detailsY = headerY + 12
     doc.setFontSize(11)
     doc.setTextColor(107, 114, 128)
-    doc.text(`Faktura #: ${invoiceData.invoiceNumber}`, 135, detailsY)
+    doc.text(`${invoiceData.invoiceNumber}`, 135, detailsY)
     doc.text(`Kvartal: ${invoiceData.quarter}. kvartal`, 135, detailsY + 8)
-    doc.text(`Udstedelsesdato: ${formatDate(invoiceData.issueDate)}`, 135, detailsY + 16)
-    doc.text(`Forfaldsdato: ${formatDate(invoiceData.dueDate)}`, 135, detailsY + 24)
+    doc.text(`Startdato: ${formatDate(invoiceData.issueDate)}`, 135, detailsY + 16)
+    doc.text(`Slutdato: ${formatDate(invoiceData.dueDate)}`, 135, detailsY + 24)
 
     // Customer Info
     const customerY = headerY + 25

@@ -19,6 +19,7 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasEx
   const [availablePladsnummerOptions, setAvailablePladsnummerOptions] = useState<Array<{ pladsnummer: string, totalAmount: number, pladsNavn?: string }>>([])
   const [selectedPladsnummerList, setSelectedPladsnummerList] = useState<string[]>([])
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
+  const [searchTerm, setSearchTerm] = useState('')
 
   // Calculate amounts step by step
   const deductedAmount = (paidCapital * percentageDeducted) / 100
@@ -78,11 +79,48 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasEx
           // Parse the file to extract data
           const { extractedData, allGroups } = await parseExcelFile(file)
 
-          // Store all available pladsnummer options
-          setAvailablePladsnummerOptions(allGroups)
+          // Store all available pladsnummer options, sorted numerically
+          const sortedGroups = [...allGroups].sort((a, b) => {
+            // Try to parse as pure numbers first
+            const numA = parseInt(a.pladsnummer, 10)
+            const numB = parseInt(b.pladsnummer, 10)
 
-          // Update the paid capital with extracted value and mark as extracted
-          if (extractedData.paidCapital && extractedData.paidCapital > 0) {
+            // If both are valid numbers, compare numerically
+            if (!isNaN(numA) && !isNaN(numB)) {
+              return numA - numB
+            }
+
+            // Otherwise fall back to string comparison
+            return a.pladsnummer.localeCompare(b.pladsnummer, undefined, { numeric: true })
+          })
+          setAvailablePladsnummerOptions(sortedGroups)
+
+          // Store the pladsnummer and set it as selected
+          let selectedPladsnr: string | undefined
+          if (extractedData.pladsnummer) {
+            selectedPladsnr = extractedData.pladsnummer
+          } else if (sortedGroups.length > 0) {
+            // Auto-select the first one from the sorted list
+            selectedPladsnr = sortedGroups[0].pladsnummer
+          }
+
+          if (selectedPladsnr) {
+            setPladsnummer(selectedPladsnr)
+            setSelectedPladsnummerList([selectedPladsnr])
+
+            // Set the paid capital from the selected pladsnummer
+            const selectedGroup = sortedGroups.find(g => g.pladsnummer === selectedPladsnr)
+            if (selectedGroup) {
+              setPaidCapital(selectedGroup.totalAmount)
+              setIsPaidCapitalExtracted(true)
+
+              // Remove the extracted highlight after 3 seconds
+              setTimeout(() => {
+                setIsPaidCapitalExtracted(false)
+              }, 3000)
+            }
+          } else if (extractedData.paidCapital && extractedData.paidCapital > 0) {
+            // Fallback: Update the paid capital with extracted value if no pladsnummer selected
             setPaidCapital(extractedData.paidCapital)
             setIsPaidCapitalExtracted(true)
 
@@ -90,12 +128,6 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasEx
             setTimeout(() => {
               setIsPaidCapitalExtracted(false)
             }, 3000)
-          }
-
-          // Store the pladsnummer and set it as selected
-          if (extractedData.pladsnummer) {
-            setPladsnummer(extractedData.pladsnummer)
-            setSelectedPladsnummerList([extractedData.pladsnummer])
           }
 
           onFileUpload(file, { paidCapital: extractedData.paidCapital || paidCapital, percentageDeducted, dpCommission })
@@ -198,7 +230,12 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasEx
           {/* Dropdown Button */}
           <button
             type="button"
-            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+            onClick={() => {
+              setIsDropdownOpen(!isDropdownOpen)
+              if (!isDropdownOpen) {
+                setSearchTerm('') // Clear search when opening
+              }
+            }}
             className="w-full flex items-center justify-between px-4 py-3 bg-white border border-gray-300 rounded-lg hover:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
           >
             <span className="text-gray-900">
@@ -230,28 +267,60 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasEx
 
           {/* Dropdown Content */}
           {isDropdownOpen && (
-            <div className="absolute z-10 w-full mt-2 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-              <div className="p-2">
-                {availablePladsnummerOptions.map((group) => (
-                  <label
-                    key={group.pladsnummer}
-                    className="flex items-center p-3 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedPladsnummerList.includes(group.pladsnummer)}
-                      onChange={() => handlePladsnummerToggle(group.pladsnummer)}
-                      className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
-                    />
-                    <span className="ml-3 flex-1">
-                      <span className="font-medium text-gray-900">{group.pladsnummer}</span>
-                      {group.pladsNavn && (
-                        <span className="text-gray-600"> - {group.pladsNavn}</span>
-                      )}
-                      <span className="text-gray-500 ml-2">(Beløb: {group.totalAmount.toFixed(2)} kr)</span>
-                    </span>
-                  </label>
-                ))}
+            <div className="absolute z-10 w-full mt-2 bg-white border border-gray-300 rounded-lg shadow-lg">
+              {/* Search Input */}
+              <div className="p-2 border-b border-gray-200">
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Søg pladsnummer..."
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </div>
+
+              {/* Options List */}
+              <div className="max-h-60 overflow-y-auto p-2">
+                {availablePladsnummerOptions
+                  .filter((group) => {
+                    const search = searchTerm.toLowerCase()
+                    return (
+                      group.pladsnummer.toLowerCase().includes(search) ||
+                      (group.pladsNavn && group.pladsNavn.toLowerCase().includes(search))
+                    )
+                  })
+                  .map((group) => (
+                    <label
+                      key={group.pladsnummer}
+                      className="flex items-center p-3 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedPladsnummerList.includes(group.pladsnummer)}
+                        onChange={() => handlePladsnummerToggle(group.pladsnummer)}
+                        className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
+                      />
+                      <span className="ml-3 flex-1">
+                        <span className="font-medium text-gray-900">{group.pladsnummer}</span>
+                        {group.pladsNavn && (
+                          <span className="text-gray-600"> - {group.pladsNavn}</span>
+                        )}
+                        <span className="text-gray-500 ml-2">(Beløb: {group.totalAmount.toFixed(2)} kr)</span>
+                      </span>
+                    </label>
+                  ))}
+                {availablePladsnummerOptions.filter((group) => {
+                  const search = searchTerm.toLowerCase()
+                  return (
+                    group.pladsnummer.toLowerCase().includes(search) ||
+                    (group.pladsNavn && group.pladsNavn.toLowerCase().includes(search))
+                  )
+                }).length === 0 && (
+                  <div className="p-3 text-center text-gray-500">
+                    Ingen resultater fundet
+                  </div>
+                )}
               </div>
             </div>
           )}

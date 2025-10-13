@@ -44,19 +44,26 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceData, onSubmit, onBack
       return sum + item.amount
     }, 0)
 
-    // The sumOfRows already includes VAT (moms)
-    // Calculate subtotal (amount without VAT) and tax
-    const subtotal = sumOfRows / 1.25  // Remove VAT to get base amount
-    const tax = sumOfRows - subtotal    // VAT amount
-
+    let subtotal = 0
+    let tax = 0
     let total = 0
 
     // Handle VAT based on vatOption
     if (formData.vatOption === 'remove') {
-      // Remove moms from total
-      total = subtotal
+      // When removing VAT:
+      // - Subtotal shows the full amount (including VAT)
+      // - Tax shows the VAT portion (amount * 0.2)
+      // - Total shows amount without VAT (subtotal - tax)
+      subtotal = sumOfRows
+      tax = sumOfRows * 0.2  // VAT portion is 20% of the total amount with VAT
+      total = subtotal - tax
     } else {
-      // Keep moms in total
+      // When keeping VAT:
+      // - Subtotal shows amount without VAT
+      // - Tax shows the VAT portion
+      // - Total shows full amount with VAT
+      subtotal = sumOfRows / 1.25  // Remove VAT to get base amount
+      tax = sumOfRows - subtotal    // VAT amount
       total = sumOfRows
     }
 
@@ -175,7 +182,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceData, onSubmit, onBack
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               <Calendar className="inline w-4 h-4 mr-1" />
-              Udstedelsesdato
+              Startdato
             </label>
             <input
               type="date"
@@ -189,7 +196,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceData, onSubmit, onBack
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               <Calendar className="inline w-4 h-4 mr-1" />
-              Forfaldsdato
+              Slutdato
             </label>
             <input
               type="date"

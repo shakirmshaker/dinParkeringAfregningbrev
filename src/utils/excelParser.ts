@@ -64,7 +64,7 @@ export const parseExcelFile = async (file: File): Promise<{ extractedData: Parti
 
         // Create extracted data
         const extractedData: Partial<InvoiceData> = {
-          customerName: firstGroup.pladsnummer,
+          customerName: `Kunde nr: ${firstGroup.pladsnummer}`,
           customerEmail: '',
           customerAddress: firstGroup.pladsNavn || `Pladsnummer ${firstGroup.pladsnummer}`,
           invoiceNumber: `AFR-2025-${firstGroup.pladsnummer}`,

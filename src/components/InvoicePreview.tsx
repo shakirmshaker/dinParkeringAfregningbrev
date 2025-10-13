@@ -39,10 +39,10 @@ const InvoicePreview: React.FC<InvoicePreviewProps> = ({ invoiceData, onGenerate
             <div className="text-right">
               <h2 className="text-3xl font-bold text-primary-600 mb-2">Afregningsbrev</h2>
               <div className="text-sm text-gray-600 space-y-1">
-                <p><strong>Faktura #:</strong> {invoiceData.invoiceNumber}</p>
+                <p>{invoiceData.invoiceNumber}</p>
                 <p><strong>Kvartal:</strong> {invoiceData.quarter}. kvartal</p>
-                <p><strong>Udstedelsesdato:</strong> {formatDate(invoiceData.issueDate)}</p>
-                <p><strong>Forfaldsdato:</strong> {formatDate(invoiceData.dueDate)}</p>
+                <p><strong>Startdato:</strong> {formatDate(invoiceData.issueDate)}</p>
+                <p><strong>Slutdato:</strong> {formatDate(invoiceData.dueDate)}</p>
               </div>
             </div>
           </div>
