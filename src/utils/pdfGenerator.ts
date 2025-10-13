@@ -2,6 +2,7 @@ import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { InvoiceData } from '../types'
 import toast from 'react-hot-toast'
+import { formatDanishCurrency, formatDanishNumber, formatDanishPercentage } from './formatNumber'
 
 export const generateInvoicePDF = async (invoiceData: InvoiceData): Promise<void> => {
   try {
@@ -22,13 +23,18 @@ export const generateInvoicePDF = async (invoiceData: InvoiceData): Promise<void
       await new Promise<void>((resolve, reject) => {
         img.onload = () => {
           try {
-            // Create canvas to convert SVG to PNG
+            // Create high-resolution canvas to convert SVG to PNG
+            // Using 4x scale for crisp rendering
+            const scale = 4
             const canvas = document.createElement('canvas')
-            canvas.width = 200
-            canvas.height = 100
+            canvas.width = 200 * scale
+            canvas.height = 100 * scale
             const ctx = canvas.getContext('2d')
             if (ctx) {
-              ctx.drawImage(img, 0, 0, 200, 100)
+              // Enable image smoothing for better quality
+              ctx.imageSmoothingEnabled = true
+              ctx.imageSmoothingQuality = 'high'
+              ctx.drawImage(img, 0, 0, 200 * scale, 100 * scale)
               const pngDataUrl = canvas.toDataURL('image/png')
               doc.addImage(pngDataUrl, 'PNG', 20, 15, 60, 20)
             }
@@ -61,7 +67,7 @@ export const generateInvoicePDF = async (invoiceData: InvoiceData): Promise<void
     doc.setFontSize(11)
     doc.setTextColor(107, 114, 128)
     doc.text(`${invoiceData.invoiceNumber}`, 135, detailsY)
-    doc.text(`Kvartal: ${invoiceData.quarter}. kvartal`, 135, detailsY + 8)
+    doc.text(`Periode: ${invoiceData.quarter}. kvartal`, 135, detailsY + 8)
     doc.text(`Startdato: ${formatDate(invoiceData.issueDate)}`, 135, detailsY + 16)
     doc.text(`Slutdato: ${formatDate(invoiceData.dueDate)}`, 135, detailsY + 24)
 
@@ -83,7 +89,7 @@ export const generateInvoicePDF = async (invoiceData: InvoiceData): Promise<void
     const tableY = customerY + 40 + (addressLines.length * 6)
     const tableData = invoiceData.items.map(item => [
       item.description,
-      `${item.amount.toFixed(2)} kr`
+      formatDanishCurrency(item.amount)
     ])
 
     autoTable(doc, {
@@ -133,7 +139,7 @@ export const generateInvoicePDF = async (invoiceData: InvoiceData): Promise<void
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(11)
     doc.setTextColor(17, 24, 39)
-    doc.text(`${invoiceData.paidCapital.toLocaleString()} kr`, startX + 3, boxY + 15)
+    doc.text(formatDanishCurrency(invoiceData.paidCapital, 0), startX + 3, boxY + 15)
 
     // Box 2: Samarbejdspartners andel
     const box2X = startX + boxWidth + boxSpacing
@@ -148,7 +154,7 @@ export const generateInvoicePDF = async (invoiceData: InvoiceData): Promise<void
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(11)
     doc.setTextColor(17, 24, 39)
-    doc.text(`${(100 - invoiceData.dpCommission).toFixed(2)}%`, box2X + 3, boxY + 15)
+    doc.text(formatDanishPercentage(100 - invoiceData.dpCommission), box2X + 3, boxY + 15)
 
     // Box 3: DP kommision
     const box3X = box2X + boxWidth + boxSpacing
@@ -163,7 +169,7 @@ export const generateInvoicePDF = async (invoiceData: InvoiceData): Promise<void
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(11)
     doc.setTextColor(17, 24, 39)
-    doc.text(`${invoiceData.dpCommission.toFixed(2)}%`, box3X + 3, boxY + 15)
+    doc.text(formatDanishPercentage(invoiceData.dpCommission), box3X + 3, boxY + 15)
 
     // Bank Details and Totals section - on the same row, centered
     const footerY = boxY + boxHeight + 35
@@ -192,19 +198,19 @@ export const generateInvoicePDF = async (invoiceData: InvoiceData): Promise<void
     doc.setTextColor(107, 114, 128)
     doc.text('Subtotal:', totalsLabelX, footerY)
     doc.setTextColor(17, 24, 39)
-    doc.text(`${invoiceData.subtotal.toFixed(2)} kr`, totalsRightX, footerY, { align: 'right' })
+    doc.text(formatDanishCurrency(invoiceData.subtotal), totalsRightX, footerY, { align: 'right' })
 
     doc.setTextColor(107, 114, 128)
     doc.text('Moms (25%):', totalsLabelX, footerY + 8)
     doc.setTextColor(17, 24, 39)
-    doc.text(`${invoiceData.tax.toFixed(2)} kr`, totalsRightX, footerY + 8, { align: 'right' })
+    doc.text(formatDanishCurrency(invoiceData.tax), totalsRightX, footerY + 8, { align: 'right' })
 
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(13)
     doc.setTextColor(107, 114, 128)
     doc.text('Total:', totalsLabelX, footerY + 20)
     doc.setTextColor(59, 130, 246)
-    doc.text(`${invoiceData.total.toFixed(2)} kr`, totalsRightX, footerY + 20, { align: 'right' })
+    doc.text(formatDanishCurrency(invoiceData.total), totalsRightX, footerY + 20, { align: 'right' })
 
     // Save the PDF
     const fileName = `faktura-${invoiceData.invoiceNumber}-${new Date().toISOString().split('T')[0]}.pdf`

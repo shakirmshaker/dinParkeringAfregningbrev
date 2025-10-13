@@ -1,6 +1,7 @@
 import React from 'react'
 import { Download, ArrowLeft, FileText } from 'lucide-react'
 import { InvoiceData } from '../types'
+import { formatDanishCurrency, formatDanishNumber, formatDanishPercentage } from '../utils/formatNumber'
 
 interface InvoicePreviewProps {
   invoiceData: InvoiceData
@@ -40,7 +41,7 @@ const InvoicePreview: React.FC<InvoicePreviewProps> = ({ invoiceData, onGenerate
               <h2 className="text-3xl font-bold text-primary-600 mb-2">Afregningsbrev</h2>
               <div className="text-sm text-gray-600 space-y-1">
                 <p>{invoiceData.invoiceNumber}</p>
-                <p><strong>Kvartal:</strong> {invoiceData.quarter}. kvartal</p>
+                <p><strong>Periode:</strong> {invoiceData.quarter}. kvartal</p>
                 <p><strong>Startdato:</strong> {formatDate(invoiceData.issueDate)}</p>
                 <p><strong>Slutdato:</strong> {formatDate(invoiceData.dueDate)}</p>
               </div>
@@ -69,8 +70,8 @@ const InvoicePreview: React.FC<InvoicePreviewProps> = ({ invoiceData, onGenerate
                 {invoiceData.items.map((item, index) => (
                   <tr key={index} className="border-b border-gray-100">
                     <td className="py-3 px-4 text-gray-900">{item.description}</td>
-                    <td className="py-3 px-4 text-right text-gray-600">{item.unitPrice.toFixed(2)} kr</td>
-                    <td className="py-3 px-4 text-right font-medium text-gray-900 min-w-[120px]">{item.amount.toFixed(2)} kr</td>
+                    <td className="py-3 px-4 text-right text-gray-600">{formatDanishCurrency(item.unitPrice)}</td>
+                    <td className="py-3 px-4 text-right font-medium text-gray-900 min-w-[120px]">{formatDanishCurrency(item.amount)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -83,15 +84,15 @@ const InvoicePreview: React.FC<InvoicePreviewProps> = ({ invoiceData, onGenerate
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="bg-gray-50 p-4 rounded-lg">
                 <p className="text-sm font-medium text-gray-700 mb-1">Inbetalt kapital</p>
-                <p className="text-lg font-semibold text-gray-900">{invoiceData.paidCapital.toLocaleString()} kr</p>
+                <p className="text-lg font-semibold text-gray-900">{formatDanishCurrency(invoiceData.paidCapital, 0)}</p>
               </div>
               <div className="bg-gray-50 p-4 rounded-lg">
                 <p className="text-sm font-medium text-gray-700 mb-1">Samarbejdspartners andel</p>
-                <p className="text-lg font-semibold text-gray-900">{(100 - invoiceData.dpCommission).toFixed(2)}%</p>
+                <p className="text-lg font-semibold text-gray-900">{formatDanishPercentage(100 - invoiceData.dpCommission)}</p>
               </div>
               <div className="bg-gray-50 p-4 rounded-lg">
                 <p className="text-sm font-medium text-gray-700 mb-1">DP kommision</p>
-                <p className="text-lg font-semibold text-gray-900">{invoiceData.dpCommission.toFixed(2)}%</p>
+                <p className="text-lg font-semibold text-gray-900">{formatDanishPercentage(invoiceData.dpCommission)}</p>
               </div>
             </div>
           </div>
@@ -101,15 +102,15 @@ const InvoicePreview: React.FC<InvoicePreviewProps> = ({ invoiceData, onGenerate
             <div className="w-96 space-y-3">
               <div className="flex justify-between text-sm py-1">
                 <span className="text-gray-600">Subtotal:</span>
-                <span className="font-medium min-w-[100px] text-right">{invoiceData.subtotal.toFixed(2)} kr</span>
+                <span className="font-medium min-w-[100px] text-right">{formatDanishCurrency(invoiceData.subtotal)}</span>
               </div>
               <div className="flex justify-between text-sm py-1">
                 <span className="text-gray-600">Moms (25%):</span>
-                <span className="font-medium min-w-[100px] text-right">{invoiceData.tax.toFixed(2)} kr</span>
+                <span className="font-medium min-w-[100px] text-right">{formatDanishCurrency(invoiceData.tax)}</span>
               </div>
               <div className="flex justify-between text-lg font-bold border-t-2 border-gray-200 pt-3">
                 <span>Total:</span>
-                <span className="text-primary-600 min-w-[100px] text-right">{invoiceData.total.toFixed(2)} kr</span>
+                <span className="text-primary-600 min-w-[100px] text-right">{formatDanishCurrency(invoiceData.total)}</span>
               </div>
             </div>
           </div>

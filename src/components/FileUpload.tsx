@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
 import { Upload, FileSpreadsheet, AlertCircle, Settings, Check, ChevronDown } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { formatDanishCurrency, formatDanishNumber } from '../utils/formatNumber'
 
 interface FileUploadProps {
   onFileUpload: (file: File, additionalData: { paidCapital: number; percentageDeducted: number; dpCommission: number }) => void
@@ -306,7 +307,7 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasEx
                         {group.pladsNavn && (
                           <span className="text-gray-600"> - {group.pladsNavn}</span>
                         )}
-                        <span className="text-gray-500 ml-2">(Beløb: {group.totalAmount.toFixed(2)} kr)</span>
+                        <span className="text-gray-500 ml-2">(Beløb: {formatDanishCurrency(group.totalAmount)})</span>
                       </span>
                     </label>
                   ))}
@@ -383,7 +384,7 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasEx
               step="0.01"
             />
             <p className="text-xs text-gray-600 mt-1">
-              Fratrukket beløb: <span className="font-semibold">{deductedAmount.toFixed(2)}</span>
+              Fratrukket beløb: <span className="font-semibold">{formatDanishNumber(deductedAmount)}</span>
             </p>
           </div>
 
@@ -401,7 +402,7 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasEx
               step="0.01"
             />
             <p className="text-xs text-gray-600 mt-1">
-              Kommision beløb: <span className="font-semibold">{commissionAmount.toFixed(2)}</span>
+              Kommision beløb: <span className="font-semibold">{formatDanishNumber(commissionAmount)}</span>
             </p>
           </div>
         </div>
@@ -411,10 +412,10 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasEx
           <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
             <div className="flex justify-between items-center">
               <span className="text-sm font-medium text-blue-900">Endeligt beløb:</span>
-              <span className="text-lg font-bold text-blue-900">{finalAmount.toFixed(2)} kr</span>
+              <span className="text-lg font-bold text-blue-900">{formatDanishCurrency(finalAmount)}</span>
             </div>
             <div className="mt-2 text-xs text-blue-700">
-              {paidCapital.toFixed(2)} - {deductedAmount.toFixed(2)} - {commissionAmount.toFixed(2)} = {finalAmount.toFixed(2)}
+              {formatDanishNumber(paidCapital)} - {formatDanishNumber(deductedAmount)} - {formatDanishNumber(commissionAmount)} = {formatDanishNumber(finalAmount)}
             </div>
           </div>
         )}

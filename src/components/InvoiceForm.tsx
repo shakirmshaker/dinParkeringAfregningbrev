@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { User, Mail, MapPin, Calendar, CheckCircle } from 'lucide-react'
 import { InvoiceData } from '../types'
+import { formatDanishCurrency } from '../utils/formatNumber'
 
 interface InvoiceFormProps {
   invoiceData: InvoiceData
@@ -324,7 +325,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceData, onSubmit, onBack
                     Beløb
                   </label>
                   <div className="px-3 py-2 bg-gray-100 border border-gray-300 rounded-lg text-gray-900 font-medium">
-                    {item.amount.toFixed(2)} kr
+                    {formatDanishCurrency(item.amount)}
                   </div>
                 </div>
               </div>
@@ -337,15 +338,15 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceData, onSubmit, onBack
           <div className="w-64 space-y-2">
             <div className="flex justify-between text-sm">
               <span className="text-gray-600">Subtotal:</span>
-              <span className="font-medium">{formData.subtotal.toFixed(2)} kr</span>
+              <span className="font-medium">{formatDanishCurrency(formData.subtotal)}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-gray-600">Moms (25%):</span>
-              <span className="font-medium">{formData.tax.toFixed(2)} kr</span>
+              <span className="font-medium">{formatDanishCurrency(formData.tax)}</span>
             </div>
             <div className="flex justify-between text-lg font-bold border-t pt-2">
               <span>Total:</span>
-              <span>{formData.total.toFixed(2)} kr</span>
+              <span>{formatDanishCurrency(formData.total)}</span>
             </div>
           </div>
         </div>
