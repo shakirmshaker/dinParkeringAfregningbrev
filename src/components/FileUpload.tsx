@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
-import { Upload, FileSpreadsheet, AlertCircle, Settings, Check } from 'lucide-react'
+import { Upload, FileSpreadsheet, AlertCircle, Settings, Check, ChevronDown } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 interface FileUploadProps {
@@ -17,13 +17,47 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasEx
   const [isFileUploaded, setIsFileUploaded] = useState(false)
   const [pladsnummer, setPladsnummer] = useState<string | null>(null)
   const [availablePladsnummerOptions, setAvailablePladsnummerOptions] = useState<Array<{ pladsnummer: string, totalAmount: number, pladsNavn?: string }>>([])
-  const [selectedPladsnummer, setSelectedPladsnummer] = useState<string>('')
+  const [selectedPladsnummerList, setSelectedPladsnummerList] = useState<string[]>([])
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false)
 
   // Calculate amounts step by step
   const deductedAmount = (paidCapital * percentageDeducted) / 100
   const amountAfterDeduction = paidCapital - deductedAmount
   const commissionAmount = (amountAfterDeduction * dpCommission) / 100
   const finalAmount = amountAfterDeduction - commissionAmount
+
+  // Handler for toggling pladsnummer selection
+  const handlePladsnummerToggle = (pladsnummerValue: string) => {
+    let newSelectedList: string[]
+
+    if (selectedPladsnummerList.includes(pladsnummerValue)) {
+      // Remove from selection
+      newSelectedList = selectedPladsnummerList.filter(p => p !== pladsnummerValue)
+    } else {
+      // Add to selection
+      newSelectedList = [...selectedPladsnummerList, pladsnummerValue]
+    }
+
+    setSelectedPladsnummerList(newSelectedList)
+
+    // Calculate sum of all selected amounts
+    const totalSum = newSelectedList.reduce((sum, pladsnr) => {
+      const group = availablePladsnummerOptions.find(g => g.pladsnummer === pladsnr)
+      return sum + (group?.totalAmount || 0)
+    }, 0)
+
+    // Update paid capital with the sum
+    setPaidCapital(totalSum)
+
+    // Update pladsnummer display (join all selected)
+    setPladsnummer(newSelectedList.join(', '))
+
+    // Show extraction highlight
+    setIsPaidCapitalExtracted(true)
+    setTimeout(() => {
+      setIsPaidCapitalExtracted(false)
+    }, 3000)
+  }
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
     const file = acceptedFiles[0]
@@ -61,7 +95,7 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasEx
           // Store the pladsnummer and set it as selected
           if (extractedData.pladsnummer) {
             setPladsnummer(extractedData.pladsnummer)
-            setSelectedPladsnummer(extractedData.pladsnummer)
+            setSelectedPladsnummerList([extractedData.pladsnummer])
           }
 
           onFileUpload(file, { paidCapital: extractedData.paidCapital || paidCapital, percentageDeducted, dpCommission })
@@ -154,40 +188,81 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasEx
         </div>
       </div>
 
-      {/* Pladsnummer Selection Dropdown */}
+      {/* Pladsnummer Multi-Selection Dropdown */}
       {availablePladsnummerOptions.length > 0 && (
-        <div className="mt-6">
+        <div className="mt-6 relative">
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            Vælg Pladsnummer
+            Vælg Pladsnummer (vælg flere for at summere beløb)
           </label>
-          <select
-            value={selectedPladsnummer}
-            onChange={(e) => {
-              const selected = e.target.value
-              setSelectedPladsnummer(selected)
 
-              // Find the selected group and update paid capital
-              const selectedGroup = availablePladsnummerOptions.find(g => g.pladsnummer === selected)
-              if (selectedGroup) {
-                const newPaidCapital = selectedGroup.totalAmount
-                setPaidCapital(newPaidCapital)
-                setPladsnummer(selected)
-                setIsPaidCapitalExtracted(true)
-
-                // Remove highlight after 3 seconds
-                setTimeout(() => {
-                  setIsPaidCapitalExtracted(false)
-                }, 3000)
-              }
-            }}
-            className="input-field w-full"
+          {/* Dropdown Button */}
+          <button
+            type="button"
+            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+            className="w-full flex items-center justify-between px-4 py-3 bg-white border border-gray-300 rounded-lg hover:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
           >
-            {availablePladsnummerOptions.map((group) => (
-              <option key={group.pladsnummer} value={group.pladsnummer}>
-                {group.pladsnummer} - {group.pladsNavn || 'Ingen navn'} (Beløb: {group.totalAmount.toFixed(2)})
-              </option>
-            ))}
-          </select>
+            <span className="text-gray-900">
+              {selectedPladsnummerList.length === 0 ? (
+                <span className="text-gray-500">Vælg pladsnummer...</span>
+              ) : selectedPladsnummerList.length === 1 ? (
+                <span>
+                  {selectedPladsnummerList[0]}
+                  {(() => {
+                    const group = availablePladsnummerOptions.find(g => g.pladsnummer === selectedPladsnummerList[0])
+                    return group?.pladsNavn ? ` - ${group.pladsNavn}` : ''
+                  })()}
+                </span>
+              ) : (
+                <span className="font-medium">
+                  {selectedPladsnummerList.length} pladser valgt
+                  <span className="text-gray-500 font-normal ml-2">
+                    ({selectedPladsnummerList.join(', ')})
+                  </span>
+                </span>
+              )}
+            </span>
+            <ChevronDown
+              className={`w-5 h-5 text-gray-400 transition-transform duration-200 ${
+                isDropdownOpen ? 'transform rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {/* Dropdown Content */}
+          {isDropdownOpen && (
+            <div className="absolute z-10 w-full mt-2 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+              <div className="p-2">
+                {availablePladsnummerOptions.map((group) => (
+                  <label
+                    key={group.pladsnummer}
+                    className="flex items-center p-3 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedPladsnummerList.includes(group.pladsnummer)}
+                      onChange={() => handlePladsnummerToggle(group.pladsnummer)}
+                      className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
+                    />
+                    <span className="ml-3 flex-1">
+                      <span className="font-medium text-gray-900">{group.pladsnummer}</span>
+                      {group.pladsNavn && (
+                        <span className="text-gray-600"> - {group.pladsNavn}</span>
+                      )}
+                      <span className="text-gray-500 ml-2">(Beløb: {group.totalAmount.toFixed(2)} kr)</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Selected Count Indicator */}
+          {selectedPladsnummerList.length > 1 && (
+            <p className="text-xs text-blue-600 mt-2 flex items-center">
+              <span className="w-2 h-2 bg-blue-500 rounded-full mr-1"></span>
+              {selectedPladsnummerList.length} pladser valgt - beløb summeret
+            </p>
+          )}
         </div>
       )}
 
