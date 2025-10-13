@@ -11,6 +11,27 @@ interface InvoiceFormProps {
 const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceData, onSubmit, onBack }) => {
   const [formData, setFormData] = useState<InvoiceData>(invoiceData)
 
+  // Helper function to calculate quarter from a date
+  const getQuarterFromDate = (dateString: string): string => {
+    const date = new Date(dateString)
+    const month = date.getMonth() + 1 // getMonth() returns 0-11
+
+    if (month >= 1 && month <= 3) return '1'
+    if (month >= 4 && month <= 6) return '2'
+    if (month >= 7 && month <= 9) return '3'
+    return '4' // months 10-12
+  }
+
+  // Update quarter when issue date changes
+  useEffect(() => {
+    if (formData.issueDate) {
+      const calculatedQuarter = getQuarterFromDate(formData.issueDate)
+      if (calculatedQuarter !== formData.quarter) {
+        setFormData(prev => ({ ...prev, quarter: calculatedQuarter }))
+      }
+    }
+  }, [formData.issueDate])
+
   const updateItem = (index: number, field: 'description', value: string) => {
     const newItems = [...formData.items]
     newItems[index] = { ...newItems[index], [field]: value }

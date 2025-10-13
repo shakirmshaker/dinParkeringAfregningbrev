@@ -7,15 +7,27 @@ import { generateInvoicePDF } from './utils/pdfGenerator'
 import { parseExcelFile } from './utils/excelParser'
 import { InvoiceData } from './types'
 
+// Helper function to calculate quarter from a date
+const getQuarterFromDate = (dateString: string): string => {
+  const date = new Date(dateString)
+  const month = date.getMonth() + 1 // getMonth() returns 0-11
+
+  if (month >= 1 && month <= 3) return '1'
+  if (month >= 4 && month <= 6) return '2'
+  if (month >= 7 && month <= 9) return '3'
+  return '4' // months 10-12
+}
+
 function App() {
   const [uploadedFile, setUploadedFile] = useState<File | null>(null)
+  const todayDate = new Date().toISOString().split('T')[0]
   const [invoiceData, setInvoiceData] = useState<InvoiceData>({
     customerName: '',
     customerEmail: '',
     customerAddress: '',
     invoiceNumber: '',
-    quarter: '1',
-    issueDate: new Date().toISOString().split('T')[0],
+    quarter: getQuarterFromDate(todayDate),
+    issueDate: todayDate,
     dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
     items: [
       { description: 'Parkeringsafgift', unitPrice: 0, amount: 0 }
@@ -54,16 +66,17 @@ function App() {
       const finalAmount = amountAfterDeduction - commissionAmount
 
       // Merge extracted data with default values
+      const issueDateValue = extractedData.issueDate || new Date().toISOString().split('T')[0]
       const mergedData: InvoiceData = {
         customerName: extractedData.customerName || '',
         customerEmail: extractedData.customerEmail || '',
         customerAddress: extractedData.customerAddress || '',
         invoiceNumber: extractedData.invoiceNumber || `INV-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`,
-        quarter: extractedData.quarter || '1',
-        issueDate: extractedData.issueDate || new Date().toISOString().split('T')[0],
+        quarter: extractedData.quarter || getQuarterFromDate(issueDateValue),
+        issueDate: issueDateValue,
         dueDate: extractedData.dueDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         items: [{
-          description: `Afregning - Pladsnummer ${extractedData.pladsnummer || ''}`,
+          description: `Afregning`,
           unitPrice: finalAmount,
           amount: finalAmount
         }],
@@ -110,7 +123,27 @@ function App() {
     }
   }
 
-  const handleContinue = () => {
+  const handleContinue = (additionalData: { paidCapital: number; percentageDeducted: number; dpCommission: number }) => {
+    // Update invoice data with current values from FileUpload inputs
+    setInvoiceData(prevData => {
+      // Recalculate the final amount with the current values
+      const deductedAmount = (additionalData.paidCapital * additionalData.percentageDeducted) / 100
+      const amountAfterDeduction = additionalData.paidCapital - deductedAmount
+      const commissionAmount = (amountAfterDeduction * additionalData.dpCommission) / 100
+      const finalAmount = amountAfterDeduction - commissionAmount
+
+      return {
+        ...prevData,
+        paidCapital: additionalData.paidCapital,
+        percentageDeducted: additionalData.percentageDeducted,
+        dpCommission: additionalData.dpCommission,
+        items: prevData.items.map((item, index) =>
+          index === 0
+            ? { ...item, unitPrice: finalAmount, amount: finalAmount }
+            : item
+        )
+      }
+    })
     setCurrentStep('form')
   }
 

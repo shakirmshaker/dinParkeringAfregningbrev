@@ -86,8 +86,8 @@ const InvoicePreview: React.FC<InvoicePreviewProps> = ({ invoiceData, onGenerate
                 <p className="text-lg font-semibold text-gray-900">{invoiceData.paidCapital.toLocaleString()} kr</p>
               </div>
               <div className="bg-gray-50 p-4 rounded-lg">
-                <p className="text-sm font-medium text-gray-700 mb-1">Procent fratrukket</p>
-                <p className="text-lg font-semibold text-gray-900">{invoiceData.percentageDeducted.toFixed(2)}%</p>
+                <p className="text-sm font-medium text-gray-700 mb-1">Samarbejdspartners andel</p>
+                <p className="text-lg font-semibold text-gray-900">{(100 - invoiceData.dpCommission).toFixed(2)}%</p>
               </div>
               <div className="bg-gray-50 p-4 rounded-lg">
                 <p className="text-sm font-medium text-gray-700 mb-1">DP kommision</p>

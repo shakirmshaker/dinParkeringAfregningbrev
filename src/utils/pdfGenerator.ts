@@ -109,39 +109,102 @@ export const generateInvoicePDF = async (invoiceData: InvoiceData): Promise<void
       }
     })
 
-    // Totals
-    const finalY = (doc as any).lastAutoTable.finalY + 15
+    // Calculation Information Section
+    const calcInfoY = (doc as any).lastAutoTable.finalY + 15
 
-    doc.setFontSize(11)
+    // Draw individual boxes for each calculation field
+    const boxY = calcInfoY
+    const boxHeight = 22
+    const boxWidth = 54
+    const boxSpacing = 4
+
+    // Align boxes with the table width (same left margin as table)
+    const startX = 20  // Same as table left margin
+
+    // Box 1: Inbetalt kapital
+    doc.setFillColor(249, 250, 251)
+    doc.setDrawColor(229, 231, 235)
+    doc.setLineWidth(0.5)
+    doc.roundedRect(startX, boxY, boxWidth, boxHeight, 2, 2, 'FD')
+    doc.setFontSize(9)
+    doc.setFont('helvetica', 'normal')
     doc.setTextColor(107, 114, 128)
-    doc.text('Subtotal:', 130, finalY)
-    doc.setTextColor(17, 24, 39)
-    doc.text(`${invoiceData.subtotal.toFixed(2)} kr`, 180, finalY, { align: 'right' })
-
-    doc.setTextColor(107, 114, 128)
-    doc.text('Moms (25%):', 130, finalY + 8)
-    doc.setTextColor(17, 24, 39)
-    doc.text(`${invoiceData.tax.toFixed(2)} kr`, 180, finalY + 8, { align: 'right' })
-
+    doc.text('Inbetalt kapital', startX + 3, boxY + 6)
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(13)
+    doc.setFontSize(11)
+    doc.setTextColor(17, 24, 39)
+    doc.text(`${invoiceData.paidCapital.toLocaleString()} kr`, startX + 3, boxY + 15)
+
+    // Box 2: Samarbejdspartners andel
+    const box2X = startX + boxWidth + boxSpacing
+    doc.setFillColor(249, 250, 251)
+    doc.setDrawColor(229, 231, 235)
+    doc.setLineWidth(0.5)
+    doc.roundedRect(box2X, boxY, boxWidth, boxHeight, 2, 2, 'FD')
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(9)
     doc.setTextColor(107, 114, 128)
-    doc.text('Total:', 130, finalY + 20)
-    doc.setTextColor(59, 130, 246)
-    doc.text(`${invoiceData.total.toFixed(2)} kr`, 180, finalY + 20, { align: 'right' })
+    doc.text('Samarbejdspartners andel', box2X + 3, boxY + 6)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(11)
+    doc.setTextColor(17, 24, 39)
+    doc.text(`${(100 - invoiceData.dpCommission).toFixed(2)}%`, box2X + 3, boxY + 15)
 
-    // Bank Details section - "Modtagers bankoplysninger"
-    const footerY = finalY + 40
+    // Box 3: DP kommision
+    const box3X = box2X + boxWidth + boxSpacing
+    doc.setFillColor(249, 250, 251)
+    doc.setDrawColor(229, 231, 235)
+    doc.setLineWidth(0.5)
+    doc.roundedRect(box3X, boxY, boxWidth, boxHeight, 2, 2, 'FD')
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(9)
+    doc.setTextColor(107, 114, 128)
+    doc.text('DP kommision', box3X + 3, boxY + 6)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(11)
+    doc.setTextColor(17, 24, 39)
+    doc.text(`${invoiceData.dpCommission.toFixed(2)}%`, box3X + 3, boxY + 15)
 
+    // Bank Details and Totals section - on the same row, centered
+    const footerY = boxY + boxHeight + 35
+
+    // Calculate center position for the footer row
+    const footerLeftMargin = 30
+    const footerRightMargin = 30
+
+    // Bank Details on the left
     doc.setTextColor(107, 114, 128)
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(10)
 
-    doc.text('Modtagers bankoplysninger:', 20, footerY)
+    doc.text('Modtagers bankoplysninger:', footerLeftMargin, footerY)
     doc.setFontSize(9)
-    doc.text(`Kontonummer: ${invoiceData.bankDetails.accountNumber}`, 20, footerY + 7)
-    doc.text(`Bank: ${invoiceData.bankDetails.bankName}`, 20, footerY + 14)
-    doc.text(`IBAN: ${invoiceData.bankDetails.iban}`, 20, footerY + 21)
+    doc.text(`Kontonummer: ${invoiceData.bankDetails.accountNumber}`, footerLeftMargin, footerY + 7)
+    doc.text(`Bank: ${invoiceData.bankDetails.bankName}`, footerLeftMargin, footerY + 14)
+    doc.text(`IBAN: ${invoiceData.bankDetails.iban}`, footerLeftMargin, footerY + 21)
+
+    // Totals on the right - same row as bank details
+    const totalsRightX = 210 - footerRightMargin
+    const totalsLabelX = totalsRightX - 50
+
+    doc.setFontSize(11)
+    doc.setFont('helvetica', 'normal')
+    doc.setTextColor(107, 114, 128)
+    doc.text('Subtotal:', totalsLabelX, footerY)
+    doc.setTextColor(17, 24, 39)
+    doc.text(`${invoiceData.subtotal.toFixed(2)} kr`, totalsRightX, footerY, { align: 'right' })
+
+    doc.setTextColor(107, 114, 128)
+    doc.text('Moms (25%):', totalsLabelX, footerY + 8)
+    doc.setTextColor(17, 24, 39)
+    doc.text(`${invoiceData.tax.toFixed(2)} kr`, totalsRightX, footerY + 8, { align: 'right' })
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(13)
+    doc.setTextColor(107, 114, 128)
+    doc.text('Total:', totalsLabelX, footerY + 20)
+    doc.setTextColor(59, 130, 246)
+    doc.text(`${invoiceData.total.toFixed(2)} kr`, totalsRightX, footerY + 20, { align: 'right' })
 
     // Save the PDF
     const fileName = `faktura-${invoiceData.invoiceNumber}-${new Date().toISOString().split('T')[0]}.pdf`

@@ -5,7 +5,7 @@ import toast from 'react-hot-toast'
 
 interface FileUploadProps {
   onFileUpload: (file: File, additionalData: { paidCapital: number; percentageDeducted: number; dpCommission: number }) => void
-  onContinue: () => void
+  onContinue: (additionalData: { paidCapital: number; percentageDeducted: number; dpCommission: number }) => void
   hasExtractedData: boolean
 }
 
@@ -354,7 +354,7 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasEx
       {/* Continue Button */}
       <div className="mt-6 flex justify-center">
         <button
-          onClick={onContinue}
+          onClick={() => onContinue({ paidCapital, percentageDeducted, dpCommission })}
           disabled={!hasExtractedData}
           className={`px-8 py-3 text-lg rounded-lg font-medium transition-all duration-200 ${
             hasExtractedData

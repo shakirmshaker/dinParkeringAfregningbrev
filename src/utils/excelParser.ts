@@ -64,11 +64,11 @@ export const parseExcelFile = async (file: File): Promise<{ extractedData: Parti
 
         // Create extracted data
         const extractedData: Partial<InvoiceData> = {
-          customerName: firstGroup.pladsNavn || `Pladsnummer ${firstGroup.pladsnummer}`,
+          customerName: firstGroup.pladsnummer,
           customerEmail: '',
-          customerAddress: '',
-          invoiceNumber: `AFR-2025-Q2-${firstGroup.pladsnummer}`,
-          quarter: '2',
+          customerAddress: firstGroup.pladsNavn || `Pladsnummer ${firstGroup.pladsnummer}`,
+          invoiceNumber: `AFR-2025-${firstGroup.pladsnummer}`,
+          // Don't set quarter here - let it be calculated from issueDate in App.tsx
           paidCapital: paidCapital,
           pladsnummer: firstGroup.pladsnummer,
           percentageDeducted: 0,
