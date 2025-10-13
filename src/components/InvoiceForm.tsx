@@ -32,6 +32,26 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceData, onSubmit, onBack
     }
   }, [formData.issueDate])
 
+  // Update item description based on quarter and year
+  useEffect(() => {
+    if (formData.issueDate && formData.quarter && formData.items.length > 0) {
+      const year = new Date(formData.issueDate).getFullYear()
+      const newDescription = `Afregning ${formData.quarter}. kvartal ${year}`
+
+      // Only update if the description is different
+      const needsUpdate = formData.items.some(item => item.description !== newDescription)
+
+      if (needsUpdate) {
+        const newItems = formData.items.map(item => ({
+          ...item,
+          description: newDescription
+        }))
+
+        setFormData(prev => ({ ...prev, items: newItems }))
+      }
+    }
+  }, [formData.quarter, formData.issueDate, formData.items.length])
+
   const updateItem = (index: number, field: 'description', value: string) => {
     const newItems = [...formData.items]
     newItems[index] = { ...newItems[index], [field]: value }
@@ -169,8 +189,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceData, onSubmit, onBack
             <select
               value={formData.quarter}
               onChange={(e) => setFormData({ ...formData, quarter: e.target.value })}
-              className="input-field"
+              className="input-field bg-gray-100 cursor-not-allowed"
               required
+              disabled
             >
               <option value="1">1. kvartal</option>
               <option value="2">2. kvartal</option>

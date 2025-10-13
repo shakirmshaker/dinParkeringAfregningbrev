@@ -67,16 +67,18 @@ function App() {
 
       // Merge extracted data with default values
       const issueDateValue = extractedData.issueDate || new Date().toISOString().split('T')[0]
+      const quarterValue = extractedData.quarter || getQuarterFromDate(issueDateValue)
+      const yearValue = new Date(issueDateValue).getFullYear()
       const mergedData: InvoiceData = {
         customerName: extractedData.customerName || '',
         customerEmail: extractedData.customerEmail || '',
         customerAddress: extractedData.customerAddress || '',
         invoiceNumber: extractedData.invoiceNumber || `INV-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`,
-        quarter: extractedData.quarter || getQuarterFromDate(issueDateValue),
+        quarter: quarterValue,
         issueDate: issueDateValue,
         dueDate: extractedData.dueDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         items: [{
-          description: `Afregning`,
+          description: `Afregning ${quarterValue}. kvartal ${yearValue}`,
           unitPrice: finalAmount,
           amount: finalAmount
         }],
