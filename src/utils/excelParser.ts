@@ -76,9 +76,9 @@ export const parseExcelFile = async (file: File): Promise<{ extractedData: Parti
           vatOption: 'remove' as const,
           recipientEmail: '',
           bankDetails: {
-            accountNumber: '1234 56 78901',
-            bankName: 'Nordea',
-            iban: 'NO93 8601 1117 947'
+            accountNumber: '',
+            bankName: '',
+            iban: ''
           },
           items: [
             {

@@ -112,6 +112,9 @@ const InvoicePreview: React.FC<InvoicePreviewProps> = ({ invoiceData, onGenerate
                 <span>Total:</span>
                 <span className="text-primary-600 min-w-[100px] text-right">{formatDanishCurrency(invoiceData.total)}</span>
               </div>
+              <div className="text-sm text-gray-600 italic pt-2">
+                Beløb udbetales til samarbejdspartner
+              </div>
             </div>
           </div>
 

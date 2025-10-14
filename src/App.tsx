@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Toaster, toast } from 'react-hot-toast'
-import FileUpload from './components/FileUpload'
+import FileUpload, { UploadState } from './components/FileUpload'
 import InvoiceForm from './components/InvoiceForm'
 import InvoicePreview from './components/InvoicePreview'
 import { generateInvoicePDF } from './utils/pdfGenerator'
@@ -41,13 +41,24 @@ function App() {
     vatOption: 'remove',
     recipientEmail: '',
     bankDetails: {
-      accountNumber: '1234 56 78901',
-      bankName: 'Nordea',
-      iban: 'NO93 8601 1117 947'
+      accountNumber: '',
+      bankName: '',
+      iban: ''
     }
   })
   const [currentStep, setCurrentStep] = useState<'upload' | 'form' | 'preview'>('upload')
   const [hasExtractedData, setHasExtractedData] = useState(false)
+
+  // Persistent state for FileUpload component
+  const [uploadState, setUploadState] = useState<UploadState>({
+    paidCapital: 0,
+    percentageDeducted: 0,
+    dpCommission: 0,
+    isFileUploaded: false,
+    availablePladsnummerOptions: [],
+    selectedPladsnummerList: [],
+    pladsnummer: null
+  })
 
   const handleFileUpload = async (file: File, additionalData: { paidCapital: number; percentageDeducted: number; dpCommission: number }) => {
     setUploadedFile(file)
@@ -154,8 +165,24 @@ function App() {
       setCurrentStep('form')
     } else if (currentStep === 'form') {
       setCurrentStep('upload')
-      setHasExtractedData(false) // Reset when going back to upload
+      // Don't reset hasExtractedData - keep the file uploaded
     }
+  }
+
+  const handlePladsnummerChange = (pladsnummer: string, customerName: string, invoiceNumber: string, paidCapital: number, customerAddress: string) => {
+    // Update invoice data when pladsnummer changes
+    setInvoiceData(prevData => ({
+      ...prevData,
+      pladsnummer,
+      customerName,
+      invoiceNumber,
+      paidCapital,
+      customerAddress
+    }))
+  }
+
+  const handleUploadStateChange = (newUploadState: UploadState, allGroups: Array<{ pladsnummer: string, totalAmount: number, pladsNavn?: string }>) => {
+    setUploadState(newUploadState)
   }
 
   return (
@@ -216,10 +243,13 @@ function App() {
         {/* Step Content */}
         <div className="animate-fade-in">
           {currentStep === 'upload' && (
-            <FileUpload 
-              onFileUpload={handleFileUpload} 
+            <FileUpload
+              onFileUpload={handleFileUpload}
               onContinue={handleContinue}
+              onPladsnummerChange={handlePladsnummerChange}
+              onUploadStateChange={handleUploadStateChange}
               hasExtractedData={hasExtractedData}
+              initialUploadState={uploadState}
             />
           )}
           

@@ -70,6 +70,7 @@ export const generateInvoicePDF = async (invoiceData: InvoiceData): Promise<void
     doc.text(`Periode: ${invoiceData.quarter}. kvartal`, 135, detailsY + 8)
     doc.text(`Startdato: ${formatDate(invoiceData.issueDate)}`, 135, detailsY + 16)
     doc.text(`Slutdato: ${formatDate(invoiceData.dueDate)}`, 135, detailsY + 24)
+    doc.text(`${invoiceData.customerEmail}`, 135, detailsY + 32)
 
     // Customer Info
     const customerY = headerY + 25
@@ -77,7 +78,6 @@ export const generateInvoicePDF = async (invoiceData: InvoiceData): Promise<void
     doc.setFont('helvetica', 'bold')
     doc.text(invoiceData.customerName, 20, customerY)
     doc.setFont('helvetica', 'normal')
-    doc.text(invoiceData.customerEmail, 20, customerY + 8)
 
     // Handle multi-line address
     const addressLines = invoiceData.customerAddress.split('\n')
@@ -211,6 +211,12 @@ export const generateInvoicePDF = async (invoiceData: InvoiceData): Promise<void
     doc.text('Total:', totalsLabelX, footerY + 20)
     doc.setTextColor(59, 130, 246)
     doc.text(formatDanishCurrency(invoiceData.total), totalsRightX, footerY + 20, { align: 'right' })
+
+    // Payment note under Total
+    doc.setFont('helvetica', 'italic')
+    doc.setFontSize(9)
+    doc.setTextColor(107, 114, 128)
+    doc.text('Beløb udbetales til samarbejdspartner', totalsRightX, footerY + 28, { align: 'right' })
 
     // Save the PDF
     const fileName = `faktura-${invoiceData.invoiceNumber}-${new Date().toISOString().split('T')[0]}.pdf`

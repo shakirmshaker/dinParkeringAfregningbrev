@@ -4,21 +4,41 @@ import { Upload, FileSpreadsheet, AlertCircle, Settings, Check, ChevronDown } fr
 import toast from 'react-hot-toast'
 import { formatDanishCurrency, formatDanishNumber } from '../utils/formatNumber'
 
+export interface UploadState {
+  paidCapital: number
+  percentageDeducted: number
+  dpCommission: number
+  isFileUploaded: boolean
+  availablePladsnummerOptions: Array<{ pladsnummer: string, totalAmount: number, pladsNavn?: string }>
+  selectedPladsnummerList: string[]
+  pladsnummer: string | null
+}
+
 interface FileUploadProps {
   onFileUpload: (file: File, additionalData: { paidCapital: number; percentageDeducted: number; dpCommission: number }) => void
   onContinue: (additionalData: { paidCapital: number; percentageDeducted: number; dpCommission: number }) => void
+  onPladsnummerChange?: (pladsnummer: string, customerName: string, invoiceNumber: string, paidCapital: number, customerAddress: string) => void
+  onUploadStateChange?: (uploadState: UploadState, allGroups: Array<{ pladsnummer: string, totalAmount: number, pladsNavn?: string }>) => void
   hasExtractedData: boolean
+  initialUploadState?: UploadState
 }
 
-const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasExtractedData }) => {
-  const [paidCapital, setPaidCapital] = useState(0)
-  const [percentageDeducted, setPercentageDeducted] = useState(0)
-  const [dpCommission, setDpCommission] = useState(0)
+const FileUpload: React.FC<FileUploadProps> = ({
+  onFileUpload,
+  onContinue,
+  onPladsnummerChange,
+  onUploadStateChange,
+  hasExtractedData,
+  initialUploadState
+}) => {
+  const [paidCapital, setPaidCapital] = useState(initialUploadState?.paidCapital ?? 0)
+  const [percentageDeducted, setPercentageDeducted] = useState(initialUploadState?.percentageDeducted ?? 0)
+  const [dpCommission, setDpCommission] = useState(initialUploadState?.dpCommission ?? 0)
   const [isPaidCapitalExtracted, setIsPaidCapitalExtracted] = useState(false)
-  const [isFileUploaded, setIsFileUploaded] = useState(false)
-  const [pladsnummer, setPladsnummer] = useState<string | null>(null)
-  const [availablePladsnummerOptions, setAvailablePladsnummerOptions] = useState<Array<{ pladsnummer: string, totalAmount: number, pladsNavn?: string }>>([])
-  const [selectedPladsnummerList, setSelectedPladsnummerList] = useState<string[]>([])
+  const [isFileUploaded, setIsFileUploaded] = useState(initialUploadState?.isFileUploaded ?? false)
+  const [pladsnummer, setPladsnummer] = useState<string | null>(initialUploadState?.pladsnummer ?? null)
+  const [availablePladsnummerOptions, setAvailablePladsnummerOptions] = useState<Array<{ pladsnummer: string, totalAmount: number, pladsNavn?: string }>>(initialUploadState?.availablePladsnummerOptions ?? [])
+  const [selectedPladsnummerList, setSelectedPladsnummerList] = useState<string[]>(initialUploadState?.selectedPladsnummerList ?? [])
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
 
@@ -42,17 +62,49 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasEx
 
     setSelectedPladsnummerList(newSelectedList)
 
-    // Calculate sum of all selected amounts
-    const totalSum = newSelectedList.reduce((sum, pladsnr) => {
+    // Calculate sum of all selected amounts and collect addresses
+    let totalSum = 0
+    const addresses: string[] = []
+
+    newSelectedList.forEach(pladsnr => {
       const group = availablePladsnummerOptions.find(g => g.pladsnummer === pladsnr)
-      return sum + (group?.totalAmount || 0)
-    }, 0)
+      if (group) {
+        totalSum += group.totalAmount
+        if (group.pladsNavn) {
+          addresses.push(group.pladsNavn)
+        }
+      }
+    })
 
     // Update paid capital with the sum
     setPaidCapital(totalSum)
 
     // Update pladsnummer display (join all selected)
-    setPladsnummer(newSelectedList.join(', '))
+    const pladsnummerDisplay = newSelectedList.join(', ')
+    setPladsnummer(pladsnummerDisplay)
+
+    // Generate customer name, invoice number, and address based on selected pladsnummer
+    const customerName = `Kunde nr: ${pladsnummerDisplay}`
+    const invoiceNumber = `AFR-2025-${pladsnummerDisplay.replace(', ', '-')}`
+    const customerAddress = addresses.length > 0 ? addresses.join('\n') : `Pladsnummer ${pladsnummerDisplay}`
+
+    // Notify parent component about the change
+    if (onPladsnummerChange) {
+      onPladsnummerChange(pladsnummerDisplay, customerName, invoiceNumber, totalSum, customerAddress)
+    }
+
+    // Save upload state to parent
+    if (onUploadStateChange) {
+      onUploadStateChange({
+        paidCapital: totalSum,
+        percentageDeducted,
+        dpCommission,
+        isFileUploaded,
+        availablePladsnummerOptions,
+        selectedPladsnummerList: newSelectedList,
+        pladsnummer: pladsnummerDisplay
+      }, availablePladsnummerOptions)
+    }
 
     // Show extraction highlight
     setIsPaidCapitalExtracted(true)
@@ -96,32 +148,9 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasEx
           })
           setAvailablePladsnummerOptions(sortedGroups)
 
-          // Store the pladsnummer and set it as selected
-          let selectedPladsnr: string | undefined
-          if (extractedData.pladsnummer) {
-            selectedPladsnr = extractedData.pladsnummer
-          } else if (sortedGroups.length > 0) {
-            // Auto-select the first one from the sorted list
-            selectedPladsnr = sortedGroups[0].pladsnummer
-          }
-
-          if (selectedPladsnr) {
-            setPladsnummer(selectedPladsnr)
-            setSelectedPladsnummerList([selectedPladsnr])
-
-            // Set the paid capital from the selected pladsnummer
-            const selectedGroup = sortedGroups.find(g => g.pladsnummer === selectedPladsnr)
-            if (selectedGroup) {
-              setPaidCapital(selectedGroup.totalAmount)
-              setIsPaidCapitalExtracted(true)
-
-              // Remove the extracted highlight after 3 seconds
-              setTimeout(() => {
-                setIsPaidCapitalExtracted(false)
-              }, 3000)
-            }
-          } else if (extractedData.paidCapital && extractedData.paidCapital > 0) {
-            // Fallback: Update the paid capital with extracted value if no pladsnummer selected
+          // Don't auto-select pladsnummer - user must choose manually
+          // Only set if extracted data has paidCapital but no pladsnummer
+          if (extractedData.paidCapital && extractedData.paidCapital > 0 && !extractedData.pladsnummer) {
             setPaidCapital(extractedData.paidCapital)
             setIsPaidCapitalExtracted(true)
 
@@ -133,6 +162,20 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasEx
 
           onFileUpload(file, { paidCapital: extractedData.paidCapital || paidCapital, percentageDeducted, dpCommission })
           setIsFileUploaded(true)
+
+          // Save upload state to parent
+          if (onUploadStateChange) {
+            onUploadStateChange({
+              paidCapital: extractedData.paidCapital || paidCapital,
+              percentageDeducted,
+              dpCommission,
+              isFileUploaded: true,
+              availablePladsnummerOptions: sortedGroups,
+              selectedPladsnummerList: [],
+              pladsnummer: null
+            }, sortedGroups)
+          }
+
           const fileType = isCSV ? 'CSV' : 'Excel'
           toast.success(`${fileType} file uploaded successfully! Data extracted and ready for review.`)
         } catch (error) {
@@ -348,10 +391,24 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasEx
             <input
               type="number"
               value={paidCapital}
-              onChange={(e) => setPaidCapital(Number(e.target.value))}
+              onChange={(e) => {
+                const newPaidCapital = Number(e.target.value)
+                setPaidCapital(newPaidCapital)
+                if (onUploadStateChange) {
+                  onUploadStateChange({
+                    paidCapital: newPaidCapital,
+                    percentageDeducted,
+                    dpCommission,
+                    isFileUploaded,
+                    availablePladsnummerOptions,
+                    selectedPladsnummerList,
+                    pladsnummer
+                  }, availablePladsnummerOptions)
+                }
+              }}
               className={`input-field transition-all duration-300 ${
-                isPaidCapitalExtracted 
-                  ? 'bg-green-50 border-green-300 hover:bg-green-100 hover:border-green-400 shadow-sm' 
+                isPaidCapitalExtracted
+                  ? 'bg-green-50 border-green-300 hover:bg-green-100 hover:border-green-400 shadow-sm'
                   : ''
               }`}
               placeholder="0"
@@ -377,7 +434,21 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasEx
             <input
               type="number"
               value={percentageDeducted}
-              onChange={(e) => setPercentageDeducted(Number(e.target.value))}
+              onChange={(e) => {
+                const newPercentage = Number(e.target.value)
+                setPercentageDeducted(newPercentage)
+                if (onUploadStateChange) {
+                  onUploadStateChange({
+                    paidCapital,
+                    percentageDeducted: newPercentage,
+                    dpCommission,
+                    isFileUploaded,
+                    availablePladsnummerOptions,
+                    selectedPladsnummerList,
+                    pladsnummer
+                  }, availablePladsnummerOptions)
+                }
+              }}
               className="input-field"
               placeholder="0"
               max="100"
@@ -395,7 +466,21 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFileUpload, onContinue, hasEx
             <input
               type="number"
               value={dpCommission}
-              onChange={(e) => setDpCommission(Number(e.target.value))}
+              onChange={(e) => {
+                const newCommission = Number(e.target.value)
+                setDpCommission(newCommission)
+                if (onUploadStateChange) {
+                  onUploadStateChange({
+                    paidCapital,
+                    percentageDeducted,
+                    dpCommission: newCommission,
+                    isFileUploaded,
+                    availablePladsnummerOptions,
+                    selectedPladsnummerList,
+                    pladsnummer
+                  }, availablePladsnummerOptions)
+                }
+              }}
               className="input-field"
               placeholder="0"
               max="100"

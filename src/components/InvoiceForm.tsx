@@ -12,26 +12,61 @@ interface InvoiceFormProps {
 const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceData, onSubmit, onBack }) => {
   const [formData, setFormData] = useState<InvoiceData>(invoiceData)
 
-  // Helper function to calculate quarter from a date
-  const getQuarterFromDate = (dateString: string): string => {
-    const date = new Date(dateString)
-    const month = date.getMonth() + 1 // getMonth() returns 0-11
+  // Helper function to get date range for a quarter
+  const getDateRangeForQuarter = (quarter: string, year: number): { startDate: string, endDate: string } => {
+    const q = parseInt(quarter)
+    let startMonth, endMonth, endDay
 
-    if (month >= 1 && month <= 3) return '1'
-    if (month >= 4 && month <= 6) return '2'
-    if (month >= 7 && month <= 9) return '3'
-    return '4' // months 10-12
+    switch (q) {
+      case 1:
+        startMonth = 1
+        endMonth = 3
+        endDay = 31
+        break
+      case 2:
+        startMonth = 4
+        endMonth = 6
+        endDay = 30
+        break
+      case 3:
+        startMonth = 7
+        endMonth = 9
+        endDay = 30
+        break
+      case 4:
+        startMonth = 10
+        endMonth = 12
+        endDay = 31
+        break
+      default:
+        startMonth = 1
+        endMonth = 3
+        endDay = 31
+    }
+
+    // Format dates as YYYY-MM-DD strings directly to avoid timezone issues
+    const startDate = `${year}-${String(startMonth).padStart(2, '0')}-01`
+    const endDate = `${year}-${String(endMonth).padStart(2, '0')}-${String(endDay).padStart(2, '0')}`
+
+    return { startDate, endDate }
   }
 
-  // Update quarter when issue date changes
+  // Update dates when quarter changes
   useEffect(() => {
-    if (formData.issueDate) {
-      const calculatedQuarter = getQuarterFromDate(formData.issueDate)
-      if (calculatedQuarter !== formData.quarter) {
-        setFormData(prev => ({ ...prev, quarter: calculatedQuarter }))
+    if (formData.quarter && formData.issueDate) {
+      const year = new Date(formData.issueDate).getFullYear()
+      const { startDate, endDate } = getDateRangeForQuarter(formData.quarter, year)
+
+      // Only update if different to avoid infinite loops
+      if (formData.issueDate !== startDate || formData.dueDate !== endDate) {
+        setFormData(prev => ({
+          ...prev,
+          issueDate: startDate,
+          dueDate: endDate
+        }))
       }
     }
-  }, [formData.issueDate])
+  }, [formData.quarter])
 
   // Update item description based on quarter and year
   useEffect(() => {
@@ -131,7 +166,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceData, onSubmit, onBack
               type="text"
               value={formData.customerName}
               onChange={(e) => setFormData({ ...formData, customerName: e.target.value })}
-              className="input-field"
+              className="input-field border-red-300 focus:border-red-500 focus:ring-red-500"
               placeholder="Indtast kundenavn"
               required
             />
@@ -146,7 +181,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceData, onSubmit, onBack
               type="email"
               value={formData.customerEmail}
               onChange={(e) => setFormData({ ...formData, customerEmail: e.target.value })}
-              className="input-field"
+              className="input-field border-red-300 focus:border-red-500 focus:ring-red-500"
               placeholder="kunde@eksempel.dk"
             />
           </div>
@@ -159,7 +194,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceData, onSubmit, onBack
             <textarea
               value={formData.customerAddress}
               onChange={(e) => setFormData({ ...formData, customerAddress: e.target.value })}
-              className="input-field"
+              className="input-field border-red-300 focus:border-red-500 focus:ring-red-500"
               rows={3}
               placeholder="Indtast kundeadresse"
               required
@@ -190,9 +225,8 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceData, onSubmit, onBack
             <select
               value={formData.quarter}
               onChange={(e) => setFormData({ ...formData, quarter: e.target.value })}
-              className="input-field bg-gray-100 cursor-not-allowed"
+              className="input-field"
               required
-              disabled
             >
               <option value="1">1. kvartal</option>
               <option value="2">2. kvartal</option>
@@ -260,8 +294,8 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceData, onSubmit, onBack
                   ...formData,
                   bankDetails: { ...formData.bankDetails, bankName: e.target.value }
                 })}
-                className="input-field"
-                placeholder="Nordea"
+                className="input-field border-red-300 focus:border-red-500 focus:ring-red-500"
+                placeholder=""
               />
             </div>
             <div>
@@ -275,8 +309,8 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceData, onSubmit, onBack
                   ...formData,
                   bankDetails: { ...formData.bankDetails, accountNumber: e.target.value }
                 })}
-                className="input-field"
-                placeholder="1234 56 78901"
+                className="input-field border-red-300 focus:border-red-500 focus:ring-red-500"
+                placeholder=""
               />
             </div>
             <div>
@@ -290,8 +324,8 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceData, onSubmit, onBack
                   ...formData,
                   bankDetails: { ...formData.bankDetails, iban: e.target.value }
                 })}
-                className="input-field"
-                placeholder="NO93 8601 1117 947"
+                className="input-field border-red-300 focus:border-red-500 focus:ring-red-500"
+                placeholder=""
               />
             </div>
           </div>
@@ -347,6 +381,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceData, onSubmit, onBack
             <div className="flex justify-between text-lg font-bold border-t pt-2">
               <span>Total:</span>
               <span>{formatDanishCurrency(formData.total)}</span>
+            </div>
+            <div className="text-sm text-gray-600 italic pt-2">
+              Beløb udbetales til samarbejdspartner
             </div>
           </div>
         </div>
