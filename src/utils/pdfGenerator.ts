@@ -139,7 +139,8 @@ export const generateInvoicePDF = async (invoiceData: InvoiceData): Promise<void
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(11)
     doc.setTextColor(17, 24, 39)
-    doc.text(formatDanishCurrency(invoiceData.paidCapital, 0), startX + 3, boxY + 15)
+    const displayedPaidCapital = invoiceData.paidCapital - (invoiceData.paidCapital * invoiceData.percentageDeducted / 100)
+    doc.text(formatDanishCurrency(displayedPaidCapital, 0), startX + 3, boxY + 15)
 
     // Box 2: Samarbejdspartners andel
     const box2X = startX + boxWidth + boxSpacing
