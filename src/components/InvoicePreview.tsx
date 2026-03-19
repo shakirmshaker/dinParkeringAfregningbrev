@@ -84,7 +84,7 @@ const InvoicePreview: React.FC<InvoicePreviewProps> = ({ invoiceData, onGenerate
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="bg-gray-50 p-4 rounded-lg">
                 <p className="text-sm font-medium text-gray-700 mb-1">Inbetalt kapital</p>
-                <p className="text-lg font-semibold text-gray-900">{formatDanishCurrency(invoiceData.paidCapital - (invoiceData.paidCapital * invoiceData.percentageDeducted / 100), 0)}</p>
+                <p className="text-lg font-semibold text-gray-900">{formatDanishCurrency(invoiceData.paidCapital, 0)}</p>
               </div>
               <div className="bg-gray-50 p-4 rounded-lg">
                 <p className="text-sm font-medium text-gray-700 mb-1">Samarbejdspartners andel</p>

@@ -6,7 +6,6 @@ import { formatDanishCurrency, formatDanishNumber } from '../utils/formatNumber'
 
 export interface UploadState {
   paidCapital: number
-  percentageDeducted: number
   dpCommission: number
   isFileUploaded: boolean
   availablePladsnummerOptions: Array<{ pladsnummer: string, totalAmount: number, pladsNavn?: string }>
@@ -15,8 +14,8 @@ export interface UploadState {
 }
 
 interface FileUploadProps {
-  onFileUpload: (file: File, additionalData: { paidCapital: number; percentageDeducted: number; dpCommission: number }) => void
-  onContinue: (additionalData: { paidCapital: number; percentageDeducted: number; dpCommission: number }) => void
+  onFileUpload: (file: File, additionalData: { paidCapital: number; dpCommission: number }) => void
+  onContinue: (additionalData: { paidCapital: number; dpCommission: number }) => void
   onPladsnummerChange?: (pladsnummer: string, customerName: string, invoiceNumber: string, paidCapital: number, customerAddress: string) => void
   onUploadStateChange?: (uploadState: UploadState, allGroups: Array<{ pladsnummer: string, totalAmount: number, pladsNavn?: string }>) => void
   hasExtractedData: boolean
@@ -32,7 +31,6 @@ const FileUpload: React.FC<FileUploadProps> = ({
   initialUploadState
 }) => {
   const [paidCapital, setPaidCapital] = useState(initialUploadState?.paidCapital ?? 0)
-  const [percentageDeducted, setPercentageDeducted] = useState(initialUploadState?.percentageDeducted ?? 0)
   const [dpCommission, setDpCommission] = useState(initialUploadState?.dpCommission ?? 0)
   const [isPaidCapitalExtracted, setIsPaidCapitalExtracted] = useState(false)
   const [isFileUploaded, setIsFileUploaded] = useState(initialUploadState?.isFileUploaded ?? false)
@@ -43,10 +41,8 @@ const FileUpload: React.FC<FileUploadProps> = ({
   const [searchTerm, setSearchTerm] = useState('')
 
   // Calculate amounts step by step
-  const deductedAmount = (paidCapital * percentageDeducted) / 100
-  const amountAfterDeduction = paidCapital - deductedAmount
-  const commissionAmount = (amountAfterDeduction * dpCommission) / 100
-  const finalAmount = amountAfterDeduction - commissionAmount
+  const commissionAmount = (paidCapital * dpCommission) / 100
+  const finalAmount = paidCapital - commissionAmount
 
   // Handler for toggling pladsnummer selection
   const handlePladsnummerToggle = (pladsnummerValue: string) => {
@@ -97,7 +93,6 @@ const FileUpload: React.FC<FileUploadProps> = ({
     if (onUploadStateChange) {
       onUploadStateChange({
         paidCapital: totalSum,
-        percentageDeducted,
         dpCommission,
         isFileUploaded,
         availablePladsnummerOptions,
@@ -160,14 +155,13 @@ const FileUpload: React.FC<FileUploadProps> = ({
             }, 3000)
           }
 
-          onFileUpload(file, { paidCapital: extractedData.paidCapital || paidCapital, percentageDeducted, dpCommission })
+          onFileUpload(file, { paidCapital: extractedData.paidCapital || paidCapital, dpCommission })
           setIsFileUploaded(true)
 
           // Save upload state to parent
           if (onUploadStateChange) {
             onUploadStateChange({
               paidCapital: extractedData.paidCapital || paidCapital,
-              percentageDeducted,
               dpCommission,
               isFileUploaded: true,
               availablePladsnummerOptions: sortedGroups,
@@ -180,7 +174,7 @@ const FileUpload: React.FC<FileUploadProps> = ({
           toast.success(`${fileType} file uploaded successfully! Data extracted and ready for review.`)
         } catch (error) {
           console.error('Error parsing file:', error)
-          onFileUpload(file, { paidCapital, percentageDeducted, dpCommission })
+          onFileUpload(file, { paidCapital, dpCommission })
           setIsFileUploaded(true)
           toast.error(`Error parsing file: ${error instanceof Error ? error.message : 'Unknown error'}`)
         }
@@ -188,7 +182,7 @@ const FileUpload: React.FC<FileUploadProps> = ({
         toast.error('Please upload a valid Excel (.xlsx, .xls) or CSV (.csv) file')
       }
     }
-  }, [onFileUpload, paidCapital, percentageDeducted, dpCommission])
+  }, [onFileUpload, paidCapital, dpCommission])
 
   const { getRootProps, getInputProps, isDragActive, isDragReject } = useDropzone({
     onDrop,
@@ -383,7 +377,7 @@ const FileUpload: React.FC<FileUploadProps> = ({
       <div className="mt-6">
 
         
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Inbetalt kapital
@@ -397,7 +391,6 @@ const FileUpload: React.FC<FileUploadProps> = ({
                 if (onUploadStateChange) {
                   onUploadStateChange({
                     paidCapital: newPaidCapital,
-                    percentageDeducted,
                     dpCommission,
                     isFileUploaded,
                     availablePladsnummerOptions,
@@ -429,38 +422,6 @@ const FileUpload: React.FC<FileUploadProps> = ({
           
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Procent fratrukket
-            </label>
-            <input
-              type="number"
-              value={percentageDeducted}
-              onChange={(e) => {
-                const newPercentage = Number(e.target.value)
-                setPercentageDeducted(newPercentage)
-                if (onUploadStateChange) {
-                  onUploadStateChange({
-                    paidCapital,
-                    percentageDeducted: newPercentage,
-                    dpCommission,
-                    isFileUploaded,
-                    availablePladsnummerOptions,
-                    selectedPladsnummerList,
-                    pladsnummer
-                  }, availablePladsnummerOptions)
-                }
-              }}
-              className="input-field"
-              placeholder="0"
-              max="100"
-              step="0.01"
-            />
-            <p className="text-xs text-gray-600 mt-1">
-              Fratrukket beløb: <span className="font-semibold">{formatDanishNumber(deductedAmount)}</span>
-            </p>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
               DP kommision
             </label>
             <input
@@ -472,7 +433,6 @@ const FileUpload: React.FC<FileUploadProps> = ({
                 if (onUploadStateChange) {
                   onUploadStateChange({
                     paidCapital,
-                    percentageDeducted,
                     dpCommission: newCommission,
                     isFileUploaded,
                     availablePladsnummerOptions,
@@ -500,7 +460,7 @@ const FileUpload: React.FC<FileUploadProps> = ({
               <span className="text-lg font-bold text-blue-900">{formatDanishCurrency(finalAmount)}</span>
             </div>
             <div className="mt-2 text-xs text-blue-700">
-              {formatDanishNumber(paidCapital)} - {formatDanishNumber(deductedAmount)} - {formatDanishNumber(commissionAmount)} = {formatDanishNumber(finalAmount)}
+              {formatDanishNumber(paidCapital)} - {formatDanishNumber(commissionAmount)} = {formatDanishNumber(finalAmount)}
             </div>
           </div>
         )}
@@ -509,7 +469,7 @@ const FileUpload: React.FC<FileUploadProps> = ({
       {/* Continue Button */}
       <div className="mt-6 flex justify-center">
         <button
-          onClick={() => onContinue({ paidCapital, percentageDeducted, dpCommission })}
+          onClick={() => onContinue({ paidCapital, dpCommission })}
           disabled={!hasExtractedData}
           className={`px-8 py-3 text-lg rounded-lg font-medium transition-all duration-200 ${
             hasExtractedData

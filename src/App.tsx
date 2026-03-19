@@ -36,7 +36,6 @@ function App() {
     tax: 0,
     total: 0,
     paidCapital: 0,
-    percentageDeducted: 50,
     dpCommission: 50,
     vatOption: 'remove',
     recipientEmail: '',
@@ -52,7 +51,6 @@ function App() {
   // Persistent state for FileUpload component
   const [uploadState, setUploadState] = useState<UploadState>({
     paidCapital: 0,
-    percentageDeducted: 0,
     dpCommission: 0,
     isFileUploaded: false,
     availablePladsnummerOptions: [],
@@ -60,7 +58,7 @@ function App() {
     pladsnummer: null
   })
 
-  const handleFileUpload = async (file: File, additionalData: { paidCapital: number; percentageDeducted: number; dpCommission: number }) => {
+  const handleFileUpload = async (file: File, additionalData: { paidCapital: number; dpCommission: number }) => {
     setUploadedFile(file)
     
     try {
@@ -71,10 +69,8 @@ function App() {
       const { extractedData } = await parseExcelFile(file)
 
       // Calculate the final amount after deductions
-      const deductedAmount = (additionalData.paidCapital * additionalData.percentageDeducted) / 100
-      const amountAfterDeduction = additionalData.paidCapital - deductedAmount
-      const commissionAmount = (amountAfterDeduction * additionalData.dpCommission) / 100
-      const finalAmount = amountAfterDeduction - commissionAmount
+      const commissionAmount = (additionalData.paidCapital * additionalData.dpCommission) / 100
+      const finalAmount = additionalData.paidCapital - commissionAmount
 
       // Merge extracted data with default values
       const issueDateValue = extractedData.issueDate || new Date().toISOString().split('T')[0]
@@ -97,7 +93,6 @@ function App() {
         tax: extractedData.tax || 0,
         total: extractedData.total || 0,
         paidCapital: additionalData.paidCapital,
-        percentageDeducted: additionalData.percentageDeducted,
         dpCommission: additionalData.dpCommission,
         vatOption: extractedData.vatOption || 'remove',
         logo: extractedData.logo,
@@ -136,19 +131,16 @@ function App() {
     }
   }
 
-  const handleContinue = (additionalData: { paidCapital: number; percentageDeducted: number; dpCommission: number }) => {
+  const handleContinue = (additionalData: { paidCapital: number; dpCommission: number }) => {
     // Update invoice data with current values from FileUpload inputs
     setInvoiceData(prevData => {
       // Recalculate the final amount with the current values
-      const deductedAmount = (additionalData.paidCapital * additionalData.percentageDeducted) / 100
-      const amountAfterDeduction = additionalData.paidCapital - deductedAmount
-      const commissionAmount = (amountAfterDeduction * additionalData.dpCommission) / 100
-      const finalAmount = amountAfterDeduction - commissionAmount
+      const commissionAmount = (additionalData.paidCapital * additionalData.dpCommission) / 100
+      const finalAmount = additionalData.paidCapital - commissionAmount
 
       return {
         ...prevData,
         paidCapital: additionalData.paidCapital,
-        percentageDeducted: additionalData.percentageDeducted,
         dpCommission: additionalData.dpCommission,
         items: prevData.items.map((item, index) =>
           index === 0

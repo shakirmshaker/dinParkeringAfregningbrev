@@ -17,7 +17,6 @@ export interface InvoiceData {
   tax: number
   total: number
   paidCapital: number
-  percentageDeducted: number
   dpCommission: number
   vatOption: 'remove' | 'keep'
   logo?: string

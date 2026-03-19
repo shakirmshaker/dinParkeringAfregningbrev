@@ -133,7 +133,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceData, onSubmit, onBack
 
   useEffect(() => {
     calculateTotals()
-  }, [formData.items, formData.vatOption, formData.percentageDeducted, formData.dpCommission])
+  }, [formData.items, formData.vatOption, formData.dpCommission])
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()

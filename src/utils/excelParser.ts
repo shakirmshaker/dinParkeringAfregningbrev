@@ -71,7 +71,6 @@ export const parseExcelFile = async (file: File): Promise<{ extractedData: Parti
           // Don't set quarter here - let it be calculated from issueDate in App.tsx
           paidCapital: paidCapital,
           pladsnummer: firstGroup.pladsnummer,
-          percentageDeducted: 0,
           dpCommission: 0,
           vatOption: 'remove' as const,
           recipientEmail: '',
